@@ -1,0 +1,626 @@
+================================================================================
+SORTED FOR ANDROID — RETRO HANDHELD & EMULATION FEATURE BREAKDOWN + CREDITS
+================================================================================
+App:       Sorted (com.shigarui.sorted)
+Version:   0.9.9 (versionCode 42)
+License:   Apache License 2.0 (see LICENSE, NOTICE, THIRD_PARTY_LICENSES.md)
+Platform:  Android 10+ (minSdk 29, targetSdk 35, compileSdk 36)
+Updated:   2026-12-14
+
+Sorted is a dual-pane Android file manager, ROM/disc library toolkit, archive
+manager, and rule-based automation app. Everything below is built to run
+directly on an Android handheld (Retroid, Odin, Anbernic, Ayaneo, Fold +
+controller, etc.) without needing to pull your microSD card and plug it into
+a PC.
+
+
+================================================================================
+1. DEDICATED RETRO GAMING & EMULATION TOOLKIT (GAME TOOLS)
+================================================================================
+Access: Open any folder on internal storage, an SD card, or a USB OTG drive,
+tap the "+" button, and choose "Game tools..." (gamepad icon). Configure your
+Preferred Regions, RetroArch folder, and RetroAchievements credentials under
+Settings -> Games.
+
+1.1 Automatic Console & Media Recognition (34 Consoles)
+--------------------------------------------------------------------------------
+Sorted recognizes 34 retro cartridge and disc systems using ES-DE-compatible
+folder names, extensions, and deep content inspection:
+
+  Nintendo (12):
+    - NES / Famicom                (nes)         .nes, .unh, .unf
+    - Famicom Disk System          (fds)         .fds
+    - Super Nintendo               (snes)        .sfc, .smc, .swc, .fig
+    - Nintendo 64                  (n64)         .n64, .z64, .v64
+    - Game Boy                     (gb)          .gb
+    - Game Boy Color               (gbc)         .gbc
+    - Game Boy Advance             (gba)         .gba
+    - Nintendo DS                  (nds)         .nds, .dsi
+    - Virtual Boy                  (virtualboy)  .vb, .vboy
+    - Pokémon Mini                 (pokemini)    .min
+    - GameCube                     (gc)          .gcm, .rvz, .iso
+    - Wii                          (wii)         .wbfs, .iso
+
+  Sega (8):
+    - Mega Drive / Genesis         (megadrive)   .md, .gen, .smd, .bin
+    - Master System                (mastersystem) .sms
+    - Game Gear                    (gamegear)    .gg
+    - SG-1000                      (sg-1000)     .sg
+    - Sega 32X                     (sega32x)     .32x, .bin
+    - Sega Saturn                  (saturn)      .cue/.bin, .iso, .chd
+    - Mega-CD / Sega CD            (segacd)      .cue/.bin, .iso, .chd
+    - Dreamcast                    (dreamcast)   .gdi, .cdi
+
+  Sony (3):
+    - PlayStation                  (psx)         .pbp, .cue/.bin, .iso, .chd
+    - PlayStation 2                (ps2)         .iso, .chd
+    - PlayStation Portable         (psp)         .cso, .iso
+
+  Atari (4):
+    - Atari 2600                   (atari2600)   .a26, .bin
+    - Atari 7800                   (atari7800)   .a78
+    - Atari Lynx                   (atarilynx)   .lnx
+    - Atari Jaguar                 (atarijaguar) .j64, .jag
+
+  NEC / Bandai / SNK / Coleco (7):
+    - PC Engine / TurboGrafx-16    (pcengine)        .pce
+    - PC Engine CD / TurboGrafx-CD (pcenginecd)      .cue/.bin, .chd
+    - ColecoVision                 (colecovision)    .col
+    - Neo Geo Pocket               (ngp)             .ngp
+    - Neo Geo Pocket Color         (ngpc)            .ngc
+    - WonderSwan                   (wonderswan)      .ws
+    - WonderSwan Color             (wonderswancolor) .wsc
+
+Smart content sniffing (does not rely on file extensions alone):
+  - Inspects .bin headers to tell Mega Drive ("SEGA" at 0x100), Sega 32X,
+    Atari 2600 (2-32 KB), and raw 2352-byte disc tracks (PS1, Saturn, Sega CD)
+    apart.
+  - Inspects .iso/.img headers for GameCube, Wii, PSP, PS1/PS2, Saturn, and
+    Sega CD magic IDs and ISO 9660 volume descriptors.
+  - Reads .cue sheets and looks inside .zip and .7z archives to identify the
+    main ROM file inside.
+
+1.2 Fingerprint-Based Renaming (No-Intro & Redump Official Names)
+--------------------------------------------------------------------------------
+  - Identifies games strictly by content fingerprint (CRC32, MD5, and SHA-1
+    calculated in a single streaming pass), never by guessing from messy
+    filenames.
+  - Automatically computes both full-file and headerless hashes for consoles
+    with copier/emulator headers (16-byte NES/FDS, 512-byte SNES/PC Engine,
+    128-byte Atari 7800, 64-byte Atari Lynx).
+  - Fast path for .zip files: checks the stored ZIP CRC first without
+    extracting when a direct match exists.
+  - Supports cartridge ROMs (loose or inside .zip/.7z) against No-Intro lists,
+    and disc images (.cue+.bin, .iso, and .chd) against Redump lists.
+  - Downloads each console's .dat list on demand from libretro-database on
+    GitHub, caches locally, and auto-refreshes after 60 days.
+  - Preview-first checklist before changing anything; never overwrites an
+    existing file; handles case-only renames safely on FAT32/exFAT SD cards;
+    sanitizes filesystem-illegal characters.
+  - Keeps saves, states, cue sheets, and playlists intact:
+      * Automatically renames same-base-name sidecars next to the game AND
+        inside RetroArch's saves/, states/, and screenshots/ folders (including
+        per-core subfolders): .srm, .sav, .rtc, .eep, .fla, .sra, .mpk, .mcr,
+        .ldci, .cht, .png, .state, .state0..N, .state.auto, .auto, .bps, .ips,
+        .ups.
+      * Renames all tracks of a .cue sheet to Redump naming ("Game.bin" or
+        "Game (Track 1).bin" / "Track 01" for 10+ tracks) and rewrites the
+        .cue sheet's FILE entries.
+      * Updates .m3u multi-disc playlists in the folder so multi-disc games
+        continue loading seamlessly.
+
+1.3 Built-In Read-Only CHD v5 Reader (No PC or chdman Needed)
+--------------------------------------------------------------------------------
+  - Reads MAME CHD version 5 disc images directly on the handheld.
+  - Supports compressed hunk maps (canonical Huffman + RLE, verified against
+    the embedded CRC-16) and uncompressed maps, CD codecs (cdlz/LZMA and
+    cdzl/Deflate), DVD/ISO codecs (lzma and zlib), stored hunks, and repeated
+    hunks.
+  - Rebuilds CD-ROM sync bytes and ECMA-130 P/Q ECC parity that chdman strips,
+    producing byte-identical 2352-byte sectors for accurate hashing.
+  - Unlocks three major workflows directly on .chd libraries:
+      1. RetroAchievements disc checking (PS1, PS2, Saturn, Sega CD).
+      2. Redump fingerprint matching and official renaming (CD track 1 or DVD
+         full image).
+      3. Instant exact-duplicate matching using the header's uncompressed
+         length + raw SHA-1, catching identical discs even when compressed with
+         different codecs or settings (and different file sizes).
+
+1.4 Auto-Sort Games Into ES-DE Console Folders ("Sort Games" Rules)
+--------------------------------------------------------------------------------
+  - Creates a dedicated "Sort games" automation rule straight from Game Tools
+    (with one-tap shortcuts for "Phone: ROMs" and "<SD/USB drive>: ROMs").
+  - Automatically files recognized games into <destination>/<console> using
+    ES-DE folder names (snes/, psx/, gba/, megadrive/, saturn/, etc.) — ready
+    for ES-DE, Daijishō, Beacon, Pegasus, and RetroArch.
+  - Keeps .cue sheets together with all their .bin track files and moves
+    matching .srm save files alongside their game (local/SD/USB storage).
+  - Non-game files in the folder are left untouched.
+  - Works as an Instant rule (watches your Downloads folder and sorts new ROMs
+    seconds after download finishes, waiting out .crdownload/.tmp/.part files)
+    or on a schedule / manual "Run Now".
+
+1.5 Duplicate Finder & 1G1R (One Game, One ROM) — ROM-Hack Safe
+--------------------------------------------------------------------------------
+  - Exact Duplicates: Finds byte-identical ROMs regardless of filename (size
+    + SHA-1; header raw-data SHA-1 for CHDs). Automatically favors keeping
+    properly region-tagged, good-dump filenames.
+  - One Version Per Game (1G1R): Parses No-Intro/Redump tags to group multiple
+    regions and revisions of the same title, keeping the best version based on
+    your preferred region priority list (Settings -> Games), preferring good
+    dumps over beta/proto/demo/sample/pirate/unl/kiosk/alt/bad dumps and
+    selecting the highest revision (Rev 2, Rev B, v1.1, etc.).
+  - Built-In Protections for Retro Collectors:
+      * ROM hacks, fan translations, patched ROMs, randomizers, Kaizo hacks,
+        MSU-1 builds, Redux/restoration/improvement patches, and files with
+        non-standard tags are NEVER grouped with official releases and NEVER
+        offered for removal.
+      * Multi-disc games ((Disc 1), (Disc 2), etc.) keep every disc intact.
+      * Cross-console titles (same game on SNES and Mega Drive, etc.) are
+        grouped per console and never mixed.
+      * Preview checklist before removal; trashed items go to Sorted's Trash
+        (including .cue tracks) and never delete .srm saves.
+
+1.6 Per-Game Verified Compression (ZIP & Native 7z)
+--------------------------------------------------------------------------------
+  - Packs each loose game into its own .zip (best compression, universal
+    emulator compatibility) or solid .7z (native C++ 7-Zip level 7, smallest
+    footprint).
+  - Bundles a .cue sheet together with all of its track files into one archive.
+  - Writes to a hidden temporary file, reads the archive back, and verifies
+    every file's CRC32 (and test-extracts 7z archives) before renaming into
+    place.
+  - Optional toggle moves originals to Trash only after verification passes.
+
+1.7 ROM Fix-Ups & Internal Header Integrity Checks
+--------------------------------------------------------------------------------
+  Safe Fix-Ups (written to temp file, byte-verified on readback, original sent
+  to Trash):
+    - N64 Byte-Order Fix: Converts byte-swapped (.v64) and little-endian (.n64)
+      dumps to standard big-endian (.z64).
+    - Mega Drive / Genesis De-Interleave: Converts legacy .smd dumps (512-byte
+      header + 16 KB interleaved blocks) to clean .md.
+    - Copier Header Strip: Removes 512-byte copier headers from SNES and
+      PC Engine / TurboGrafx-16 ROMs.
+    - Nintendo DS ROM Trim: Trims unused trailing padding based on the header's
+      used-ROM size while automatically preserving the 0x88-byte RSA signature
+      block when present.
+
+  Header Checksum Verification (read-only):
+    - N64: Detects CIC boot chip (6101, 6102, 6103, 6105, 6106) and validates
+      both 32-bit header CRCs.
+    - SNES: Locates LoROM, HiROM, or ExHiROM internal header and checks the
+      16-bit checksum + complement.
+    - Mega Drive / Genesis: Verifies the 16-bit checksum at 0x18E (works on
+      both .md and .smd).
+    - Nintendo DS: Verifies the MODBUS CRC-16 header checksum (0x000-0x15D).
+
+1.8 RetroAchievements Compatibility Checker
+--------------------------------------------------------------------------------
+  - Computes RetroArch-compatible hashes (rc_hash rules) directly on the
+    handheld:
+      * Cartridge consoles (with console-specific header skipping, N64 .z64
+        normalization, SMD de-interleaving, and NDS header+ARM9+ARM7+icon/title
+        MD5 hashing; reads both loose ROMs and ROMs inside .zip/.7z).
+      * Disc consoles: PlayStation 1 (SYSTEM.CNF BOOT / PSX.EXE), PlayStation 2
+        (BOOT2), Sega Saturn (first 512 bytes), and Mega-CD / Sega CD
+        (SEGADISCSYSTEM / SEGABOOTDISC, first 512 bytes) — works on .cue/.bin,
+        .iso, .img, AND directly inside .chd files.
+      * Tolerates .cue sheets with case mismatches, PC paths, or renamed
+        single tracks.
+  - Scans subfolders by default (ideal for per-game cue+bin folders) with a
+    toggle chip.
+  - Uses your own RetroAchievements username and Web API key (stored encrypted
+    in Android Keystore), caching each console's hash list locally for 7 days.
+  - Clear per-game statuses:
+      * "Has achievements" (shows achievement count; tap to open game page).
+      * "Game has achievements, not this version" (tap to open the exact
+        RetroAchievements /hashes page to see which dump is accepted).
+      * "No achievements" or "Not checked" (with exact failure explanation).
+  - Exports a clickable HTML audit report to Download/Sorted/.
+
+1.9 Offline Searchable HTML Collection Report
+--------------------------------------------------------------------------------
+  - Scans your ROMs root folder (console subfolders + loose files) and generates
+    a self-contained dark/light-mode HTML catalog saved to Download/Sorted/.
+  - Features live accent-insensitive search, a console filter dropdown with
+    unique game counts, region tags, file sizes, and a toggle to show games
+    you own on more than one console ("Also on: ...").
+
+
+================================================================================
+2. FIRST-CLASS MICROSD CARD & USB OTG SUPPORT
+================================================================================
+Handheld ROM libraries almost always live on removable microSD cards or USB-C
+drives. Sorted treats them as first-class storage:
+
+  - Automatic Detection: Plugged-in SD cards and USB OTG drives show up in the
+    side drawer, each pane's storage picker, and Game Tools shortcuts with
+    Android's volume name.
+  - Live Free-Space Indicator: Each pane's storage pill displays remaining free
+    space (turning rust/red when under 5% or 512 MB free); the storage menu
+    shows free/total capacity for every drive.
+  - Per-Drive Trash (.SortedTrash): Deleting games manually or via Duplicates
+    moves them into a hidden .SortedTrash on that same drive via instant
+    same-volume rename (30-day retention, includes .nomedia). Can be toggled
+    independently in Settings ("Trash on SD cards and USB drives").
+  - Low-Space Drive Warnings: Warns before trashing onto a nearly full SD card
+    and lets you choose "Delete for good" directly, plus flags low-space drive
+    trash usage inside Open Trash.
+  - FAT32 4 GB Safeguard: Cleans up half-written files on failed copy and
+    explains the FAT32 4 GB single-file limit (handy when copying large PS2,
+    GameCube, or Wii ISOs).
+  - Unplugged-Drive Resilience: Auto-sort rules targeting an unplugged drive
+    wait quietly (no error spam) and resume when the card/drive is re-inserted;
+    instant folder watchers re-attach automatically on plug-in.
+  - Instant Search Across Phone + Drives: Whole-device filename index includes
+    all plugged-in SD/USB drives (up to 600,000 items), indexes drives on
+    plug-in, drops entries on unplug, and excludes .SortedTrash.
+
+
+================================================================================
+3. EMULATOR SAVES, CONFIGS & TEXTURE PACKS (/Android/data & /Android/obb)
+================================================================================
+Android 11-17 blocks normal file managers from reading other apps' folders in
+/Android/data and /Android/obb — right where RetroArch, Dolphin, NetherSX2,
+DuckStation, PPSSPP, Citra/Azahar, and Switch emulators often keep saves,
+configs, shaders, BIOS files, and HD texture packs.
+
+Sorted provides a built-in three-tier override stack (checked in order):
+  1. Permanent Per-Folder SAF Overrides: Persisted DocumentsProvider grants
+     that survive reboots with zero ADB or Shizuku.
+  2. Built-In Wireless ADB UID 2000 Helper (No External Shizuku App Needed):
+     One-time 6-digit Wireless Debugging pairing (auto-fills pairing port via
+     mDNS), spawns Sorted's own loopback UID 2000 file server (RSA-2048 cert
+     encrypted in Keystore, 256-bit session token), and self-grants
+     WRITE_SECURE_SETTINGS so it can silently reconnect on Wi-Fi after reboots.
+  3. Shizuku Fallback: Automatically supports the Shizuku app if you already
+     use it.
+
+Once enabled, you can browse, copy, move, back up, search, check folder sizes,
+and run auto-sort rules directly inside /Android/data and /Android/obb.
+
+
+================================================================================
+4. LARGE ARCHIVE HANDLING (NO OOM CRASHES) & AUTO-EXTRACT
+================================================================================
+ROM sets and disc rips frequently arrive as massive solid-compressed .7z or
+multi-part .rar archives that crash typical Android file managers.
+
+  - Native C++ 7-Zip Engine (sevenzipjbinding JNI): Extracts .7z and .rar in
+    native off-heap memory (malloc) rather than Android's limited Java heap,
+    handling large solid LZMA2 dictionaries without OutOfMemoryError crashes
+    (with automatic pure-Java fallback if needed).
+  - Browse Archives Like Folders: Open .zip, .rar, .7z, .tar, .tar.gz/.tgz,
+    .tar.bz2/.tbz2, and .tar.xz/.txz as virtual folders; inspect contents,
+    open single files, extract selected items, or extract all (with Zip-Slip
+    path traversal protection).
+  - Background Transfer Service for Archives: Extractions and ZIP creations run
+    via a foreground service with byte-accurate progress, live MB/s speed,
+    notification with Cancel, and automatic partial-file cleanup.
+  - Auto-Extract Rules: Automatically unpack downloaded ROM archives into
+    <dest>/<archive name>/ with an optional "Delete archive after extraction"
+    toggle that also removes multi-part .part2.rar/.part3.rar... volumes after
+    a clean extract.
+
+
+================================================================================
+5. GETTING ROMS, SAVES & EMULATOR APKS ONTO YOUR HANDHELD
+================================================================================
+  - Synology / NAS WebDAV with LAN + Tailscale Auto-Pick: Enter both your home
+    LAN URL and your Tailscale URL; Sorted probes both in parallel and picks
+    the fastest route automatically — grab ROMs from your home server at home
+    or on the road.
+  - Background Transfer Hardening: Foreground service + CPU wake lock +
+    low-latency Wi-Fi lock + optional 25-second NAS keep-alive heartbeat +
+    Unrestricted Battery shortcut keep multi-GB transfers alive when the screen
+    locks or rotates.
+  - SFTP, FTP, FTPS, Custom WebDAV & Cloud Drives: Connect to PCs, seedboxes,
+    NAS boxes, Google Drive, Dropbox, or OneDrive. SFTP supports host-key
+    trust-on-first-use pinning plus password or PEM/OpenSSH RSA/ECDSA keys.
+    Copy/move entire ROM or save folders across any pair of storages.
+  - Built-In .apk / .apks / .xapk Installer: Sideload standalone emulators,
+    GitHub release builds, and frontends directly from phone storage, SD card,
+    /Android/data, or straight from your NAS (auto-staged with live progress).
+
+
+================================================================================
+6. EVERYDAY HANDHELD FILE MANAGEMENT, AUTOMATION & QUALITY OF LIFE
+================================================================================
+  - Dual-Pane Adaptive Layout: Side-by-side panes on landscape handhelds,
+    tablets, and unfolded foldables (>=720dp), plus a quick Pane 1/2 switcher
+    and optional stacked split on smaller screens. Supports drag-and-drop
+    between panes (Copy/Move) and cross-storage Cut/Copy/Paste clipboard.
+  - Two-Zone Niagara Alphabet Wave Scroller: Scrub smoothly through folders
+    with thousands of ROMs using a right-edge wave rail with haptic ticks, a
+    floating letter bubble (DIR / FILE), and a "Folders first" toggle.
+  - Everything-Style Instant Search: Filter by ext:chd;iso, size:>1gb, dm:7d,
+    path:ps2, type:archive, regex:, wildcards, a|b OR, and ! exclusions
+    (case- and accent-insensitive), with quick-filter chips, cheat sheet, and
+    last 10 searches.
+  - Start Folders & Per-Folder Sort Memory: Pin Downloads (sorted Newest) to
+    Pane 1 and SD Card/ROMs (sorted Name) to Pane 2 so they open ready every
+    time you launch Sorted.
+  - Persistent Recursive Folder Size Index: See full recursive sizes on every
+    console folder and sort by Largest to immediately spot space hogs.
+  - Plain-Words Rule Builder + "If That, Then This": Long-press any file to
+    turn it into a rule, or describe a rule in plain English offline ("extract
+    zips and delete the archive", "delete files older than 30 days", "move chd
+    files to ...") with regex validation, Dry-Run preview, per-folder ON/OFF
+    toggles, Failure Queue retry, 14-day Audit Log, and 1-tap Undo (with 7-day
+    hold so instant rules don't re-sort undone files).
+  - Rules Markdown Sync (sorted-rules.md): Mirror and share your auto-sort
+    rules across handhelds/PC via Syncthing (SAF), NAS, or Cloud Drives.
+  - App Shortcuts, Quick Settings Tile & Deep Links: Long-press launcher icon
+    for Search/Downloads/Sort now/Trash, add the "Sort now" Quick Settings
+    tile, or automate via sorted:// intents.
+  - Security, Themes & Contrast-Checked Theme Randomizer (v0.9.5): All NAS
+    passwords, SFTP keys, cloud tokens, RetroAchievements API keys, and
+    built-in ADB keys are encrypted with Android Keystore AES-256-GCM and never
+    written to logs or exports. Includes a searchable 10-chapter in-app User
+    Manual (with dynamic signing SHA-1 copy and built-in Credits & Open-Source
+    Licenses), a 15-slot customizable ThemeStore with 5 presets (Ember to Ocean,
+    Teal & Rust, Graphite & Umber, Midnight Blue, and OLED Black for OLED
+    handhelds), HSV color picker, and a one-tap Theme Randomizer (with Undo)
+    that generates harmonious dark palettes and enforces WCAG-style readability
+    contrast (>=7:1 main text, >=4.5:1 secondary text/buttons/highlights,
+    >=3:1 controls) on every surface.
+
+
+================================================================================
+7. HONEST NOTES & CURRENT LIMITATIONS (AS OF v0.9.9)
+================================================================================
+  - No On-Device Disc/ROM Format Conversion: Sorted does not encode/convert
+    into CHD, RVZ, CSO, XISO, or Switch NSZ/NSP. CHD support is read-only.
+  - CHD Limitations: Reads CHD v5 using cdlz, cdzl, lzma, zlib, stored, and
+    repeated hunks. Does not yet decode cdfl (FLAC audio hunks), huff,
+    cdzs/zstd, parent/delta CHDs, Dreamcast GD-ROM CHDs, or CHD v1-v4 (these
+    stop cleanly with an explanatory message). Hashing a full CD CHD for
+    Redump renaming runs LZMA in Java and may take tens of seconds per disc.
+  - RetroAchievements Disc Coverage: Currently hashes PS1, PS2, Saturn, and
+    Sega CD discs (.cue/.bin/.iso/.chd). PSP, Dreamcast, GameCube, and
+    PC Engine CD disc hashing are not yet implemented.
+  - Not a Frontend or Scraper: Sorted organizes and audits your files for
+    frontends like ES-DE, Daijishō, Beacon, and RetroArch; it does not scrape
+    box art, launch emulators, audit MAME arcade sets, or manage Switch
+    updates/DLC.
+  - No SMB/CIFS Yet: Network shares currently use WebDAV, SFTP, or FTP/FTPS.
+  - Pending Live Device Verification (v0.9.9): All 178 JVM unit tests pass,
+    but the read-only CHD reader (against real chdman output), disc
+    RetroAchievements hashes (against live RetroAchievements servers),
+    built-in Wireless ADB pairing, and the theme randomizer UI have not yet
+    been verified end-to-end on physical hardware.
+
+
+================================================================================
+8. ACCREDITATION & ATTRIBUTION FOR ALL AI AGENTS, LIBRARIES & SOURCES
+================================================================================
+
+--------------------------------------------------------------------------------
+A. AI AGENTS & DEVELOPMENT ASSISTANTS
+--------------------------------------------------------------------------------
+Sorted was designed, architected, coded, tested, and documented by Shigarui in
+collaboration with a multi-agent AI workflow:
+
+1. Anthropic Claude (Claude Code & Claude Desktop)
+   - Models recorded in project history: Claude Opus 4.6, Claude Opus 5.5,
+     Claude Sonnet 5.5
+   - Role: Core Android/Kotlin implementation across releases (archives,
+     native sevenzipjbinding integration, auto-sort rules, Search/Trash/Undo,
+     Game Tools, disc RetroAchievements hashing, read-only CHD v5 reader,
+     SD/USB drive support, and the v0.9.5 contrast-checked Theme Randomizer).
+
+2. Google Gemini & Antigravity (Antigravity CLI & Gemini CLI)
+   - Role: Feature documentation, repository auditing, attribution checks,
+     and multi-agent development support.
+
+3. Vreach Studio & Vreach Agents
+   - Role: Custom multi-agent orchestration, repository initialization, and
+     release workflow tooling.
+
+4. Gandalf (Phone Agent)
+   - Role: On-device automation partner integrated with Sorted via sorted://
+     deep links (open folders, run searches, trigger rules, open trash).
+
+5. Perplexity Computer
+   - Role: Research and cross-agent workflow support.
+
+6. ucas MCP Server
+   - Role: Symbolic/SAT math verification used to prove the N64 unsigned
+     32-bit carry/overflow test in games/RomTools.kt.
+
+
+--------------------------------------------------------------------------------
+B. THIRD-PARTY LIBRARIES & CODE BUNDLED IN SORTED (app/build.gradle.kts)
+--------------------------------------------------------------------------------
+
+1. AndroidX / Jetpack Libraries
+   - Artifacts: androidx.compose:compose-bom:2025.02.00 (ui, foundation,
+     material3, material-icons-extended), activity-compose:1.9.3,
+     core-ktx:1.15.0, lifecycle-runtime-ktx:2.8.7, documentfile:1.0.1,
+     room-{runtime,ktx,compiler}:2.8.5, work-runtime-ktx:2.10.0
+   - Author / Organization: Google / Android Open Source Project (AOSP)
+   - License: Apache License 2.0
+   - Role in Sorted: Compose UI, Room database (rules, folder toggles,
+     bookmarks, failure queue, 14-day audit log), WorkManager scheduled runs,
+     SAF DocumentFile browsing and Markdown sync.
+
+2. Kotlin, Kotlin Compose Compiler & kotlinx.coroutines
+   - Artifacts: Kotlin 2.3.21, kotlinx-coroutines-android:1.9.0,
+     kotlinx-coroutines-test:1.9.0
+   - Author / Organization: JetBrains s.r.o.
+   - License: Apache License 2.0
+   - Role in Sorted: Core language runtime, Compose compiler plugin, and
+     asynchronous/background execution.
+
+3. Kotlin Symbol Processing (KSP)
+   - Artifact: com.google.devtools.ksp:2.3.6
+   - Author / Organization: Google
+   - License: Apache License 2.0
+   - Role in Sorted: Compile-time Room DAO/database code generation.
+
+4. OkHttp
+   - Artifact: com.squareup.okhttp3:okhttp:4.12.0
+   - Author / Organization: Square, Inc.
+   - License: Apache License 2.0
+   - Role in Sorted: NAS/custom WebDAV client, cloud drive REST APIs,
+     libretro-database .dat downloads, and RetroAchievements API calls.
+
+5. JSch (mwiede maintained fork)
+   - Artifact: com.github.mwiede:jsch:2.28.9
+   - Author / Organization: Matthias Wiedemann; originally Atsuhiko Yamanaka /
+     JCraft, Inc.
+   - License: Revised BSD-3-Clause License (with BSD-style JZlib and ISC
+     jBCrypt components)
+   - Role in Sorted: SFTP file transfers, host-key pinning, and SSH key auth.
+
+6. Apache Commons Net
+   - Artifact: commons-net:commons-net:3.13.0
+   - Author / Organization: The Apache Software Foundation
+   - License: Apache License 2.0
+   - Role in Sorted: FTP and explicit FTPS remote connections.
+
+7. Google Play Services Auth
+   - Artifact: com.google.android.gms:play-services-auth:22.0.0
+   - Author / Organization: Google LLC
+   - License: Android Software Development Kit License / Google APIs Terms
+   - Role in Sorted: Google Drive Android AuthorizationClient sign-in.
+
+8. Shizuku API & Provider
+   - Artifacts: dev.rikka.shizuku:api:13.1.5, dev.rikka.shizuku:provider:13.1.5
+   - Author / Organization: RikkaApps (RikkaW)
+   - License: MIT License
+   - Role in Sorted: Optional privileged Binder IPC UserService fallback for
+     /Android/data and /Android/obb access.
+
+9. libadb-android
+   - Artifact: com.github.MuntashirAkon:libadb-android:3.1.1
+   - Author / Organization: Muntashir Al-Islam
+   - License: Dual-licensed under GPL-3.0-or-later OR Apache License 2.0
+     (used by Sorted under Apache License 2.0)
+   - Role in Sorted: Built-in Wireless Debugging ADB TLS/SPAKE2 pairing and
+     mDNS discovery so Sorted can launch its own UID 2000 local file server
+     without an external Shizuku app.
+
+10. Conscrypt Android
+    - Artifact: org.conscrypt:conscrypt-android:2.5.3
+    - Author / Organization: Google / The Conscrypt Project
+    - License: Apache License 2.0
+    - Role in Sorted: TLS / cryptographic provider required by libadb-android
+      for Wireless Debugging ADB TLS pairing and connections.
+
+11. 7-Zip-JBinding-4Android (wrapping 7-Zip-JBinding & 7-Zip / p7zip)
+    - Artifact: com.sorrowblue.sevenzipjbinding:7-Zip-JBinding-4Android:16.02-2.03.1
+    - Author / Organization: SorrowBlue (Android packaging), Boris Brodski
+      (7-Zip-JBinding), Igor Pavlov (7-Zip)
+    - License: GNU Lesser General Public License v2.1 (LGPL-2.1), with the
+      unRAR license restriction on RAR decompression components
+    - Role in Sorted: Native C++ JNI extraction of large .7z and .rar archives
+      in off-heap memory (preventing Java OOM crashes) and native solid .7z
+      creation/verification in Game Tools.
+
+12. junrar
+    - Artifact: com.github.junrar:junrar:7.5.5
+    - Author / Organization: Edmund Wagner & junrar maintainers (Java port
+      derived from Alexander Roshal's UnRAR sources)
+    - License: UnRAR License (source-available; code may not be used to create
+      a RAR-compatible archiver)
+    - Role in Sorted: Pure-Java RAR extraction fallback if native
+      sevenzipjbinding fails to load.
+
+13. Apache Commons Compress
+    - Artifact: org.apache.commons:commons-compress:1.27.1
+    - Author / Organization: The Apache Software Foundation
+    - License: Apache License 2.0
+    - Role in Sorted: TAR, GZip, BZip2, and XZ archive browsing/extraction,
+      plus pure-Java .7z extraction fallback.
+
+14. XZ for Java
+    - Artifact: org.tukaani:xz:1.10
+    - Author / Organization: Lasse Collin / Tukaani Project
+    - License: BSD Zero Clause License (0BSD)
+    - Role in Sorted: XZ/LZMA2 codec for Commons Compress AND raw LZMA
+      decompression (LZMAInputStream) inside Sorted's read-only CHD v5 reader
+      (ChdFile.kt).
+
+15. JUnit 4 (Test-Only Dependency, Not Shipped in APK)
+    - Artifact: junit:junit:4.13.2
+    - Author / Organization: JUnit Team
+    - License: Eclipse Public License 1.0
+    - Role in Sorted: JVM unit test suite (178 tests).
+
+
+--------------------------------------------------------------------------------
+C. CLEAN-ROOM REWRITES, FORMAT SPECS, ALGORITHMS & EXTERNAL DATABASES
+--------------------------------------------------------------------------------
+No source files from the projects below were copied directly into Sorted; all
+Kotlin implementations in Sorted were written from scratch referencing the
+public specifications, formats, or reference behavior credited below.
+
+1. libchdr (rtissera/libchdr) & MAME chdman (MAMEdev)
+   - Licenses: BSD-3-Clause (libchdr); BSD-3-Clause / GPL-2.0+ (MAME)
+   - Credit: Sorted's pure-Kotlin CHD v5 reader (games/ChdFile.kt, CdEcc) and
+     test CHD writer (TestChd.kt) were written from the CHD v5 container
+     specification as implemented by upstream rtissera/libchdr, including
+     hunk-map Huffman/RLE decoding, CRC-16/CCITT map verification, track
+     metadata parsing, and ECMA-130 Annex A CD-ROM P/Q ECC regeneration
+     tables/math.
+
+2. RetroAchievements rcheevos (RetroAchievements/rcheevos) & Web API
+   - License: MIT License (rcheevos)
+   - Credit: Cartridge and disc hashing recipes in games/RetroAchievements.kt
+     and games/DiscHash.kt were rewritten in Kotlin to match rcheevos' rc_hash
+     specification. Compatibility lookups use the official RetroAchievements
+     Web API (API_GetGameList.php) with the user's own account and API key.
+
+3. GameForge (tpt-solutions/gameforge, formerly tschertel/gameforge)
+   - License: MIT License
+   - Credit: Feature design and workflow ideas for all seven tools in Sorted's
+     Game Tools suite (No-Intro/Redump fingerprint renaming, 1G1R & duplicate
+     detection, console folder sorting, per-game verified archive compression,
+     ROM fix-ups & header checksum checks, RetroAchievements auditing, and
+     HTML collection reporting). Rewritten entirely from scratch in Kotlin for
+     Android.
+
+4. libretro-database (libretro/libretro-database), No-Intro & Redump
+   - License: Creative Commons Attribution-ShareAlike 4.0 International
+     (CC-BY-SA-4.0) for libretro-database; community preservation catalogs by
+     No-Intro and Redump
+   - Credit: Source of the on-demand ClrMamePro .dat files
+     (metadat/no-intro and metadat/redump) fetched by games/GameDats.kt for
+     fingerprint-based official game naming and tag conventions.
+
+5. ES-DE (EmulationStation Desktop Edition) & RetroArch (libretro)
+   - Credit: Standard ES-DE console folder naming conventions (games/Consoles.kt)
+     and RetroArch's saves/, states/, screenshots/, per-core subfolder, and
+     .m3u playlist conventions (games/GameRename.kt).
+
+6. Open Optical-Disc Standards: ISO 9660 & ECMA-130 (Annex A)
+   - Credit: Used for disc filesystem traversal (SYSTEM.CNF / PSX.EXE lookup in
+     games/DiscHash.kt) and CD-ROM P/Q parity regeneration (CdEcc in
+     games/ChdFile.kt).
+
+
+--------------------------------------------------------------------------------
+D. UI / ARCHITECTURAL INSPIRATION & IN-HOUSE FOUNDATIONS (NO CODE COPIED)
+--------------------------------------------------------------------------------
+
+1. Solid Explorer (NeatBytes)
+   - Architectural inspiration for dual-pane Android file management and for
+     adopting native off-heap sevenzipjbinding JNI extraction for large solid
+     archives (confirmed via APK structure analysis; no code copied).
+
+2. Everything (voidtools)
+   - Design inspiration for Sorted's instant whole-device filename index
+     (storage/FileIndex.kt) and search filter grammar (storage/SearchQuery.kt);
+     written from scratch in Kotlin.
+
+3. Niagara Launcher
+   - Design inspiration for the right-edge Gaussian wave alphabet scroller
+     (ui/NiagaraAlphabetScroller.kt); written from scratch in Jetpack Compose.
+
+4. Author's Android App Framework
+   - Shared patterns by Shigarui: Ember-to-Ocean 15-slot ThemeStore, Synology
+     WebDAV dual LAN/Tailscale auto-selection pattern, Android Keystore
+     AES-256-GCM secret storage, rolling AppLog, and scrubbed Diagnostics export.
+================================================================================
